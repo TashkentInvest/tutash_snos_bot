@@ -135,39 +135,39 @@ class DesignCodeSvod
                 ->sortByDesc(fn ($s) => $s['snos']['total'])->values()->all();
         }
 
-        // tuman xodimlari Dizayn-kod botida kiritgan tadbirkorlar (Dizayn bazasidan; ulanish bo'lmasa — null, ustunda «—»)
-        $e = self::entered();
+        // mavjud tadbirkorlar — 1-bosqich xatlovi ro'yxatidagi noturar obyektlar soni (Dizayn bazasi, streets.nonres_objects);
+        // ulanish bo'lmasa — null, ustunda «—»
+        $e = self::existing();
         $total = self::sum($streets) + ['entered' => $e ? $e['total'] : null];
         $rows = array_map(fn ($r) => $r + ['entered' => $e ? ($e['districts'][DizaynKodStreets::districtKey($r['name'])] ?? 0) : null], $rows);
-        $list = array_map(fn ($s) => $s + ['entered' => $e ? ($e['streets'][$s['id']] ?? 0) : null], $list);
+        $list = array_map(fn ($s) => $s + ['entered' => $e ? ($e['streets'][$s['id']] ?? null) : null], $list);
 
         return ['configured' => DizaynKodStreets::configured(), 'total' => $total, 'districts' => $rows, 'streets' => $list, 'buffer' => $buffer];
     }
 
     /**
-     * Kiritilgan tadbirkorlar (Dizayn-kod obyektlari, hisobga olinadiganlari): ko'cha id, tuman va shahar bo'yicha.
-     * Tuman va shahar jamiga xaritada chizig'i yo'q ko'chalardagilar ham kiradi.
+     * Mavjud tadbirkorlar: xatlov ro'yxatidagi noturar obyektlar soni (Excel «Нотурар объект сони», Dizayn bazasiga kiritilgan) —
+     * ko'cha id, tuman va shahar bo'yicha. Tuman va shahar jamiga xaritada chizig'i yo'q ko'chalar ham kiradi (ro'yxat bilan bir xil).
      *
-     * @return array{streets: array<int,int>, districts: array<string,int>, total: int}|null
+     * @return array{streets: array<int,int|null>, districts: array<string,int>, total: int}|null
      */
-    public static function entered(): ?array
+    public static function existing(): ?array
     {
         if (! \App\Models\Dizayn\Model::available()) {
             return null;
         }
         try {
-            return Cache::remember('dizayn_kod.svod.entered', 60, function (): array {
-                $rows = \Illuminate\Support\Facades\DB::connection('dizayn')->table('objects as o')
-                    ->join('streets as s', 's.id', '=', 'o.street_id')->join('districts as d', 'd.id', '=', 's.district_id')
-                    ->where('o.is_active', true)->groupBy('o.street_id', 'd.name')
-                    ->get(['o.street_id', 'd.name', \Illuminate\Support\Facades\DB::raw('COUNT(*) AS n')]);
+            return Cache::remember('dizayn_kod.svod.existing', 300, function (): array {
+                $rows = \Illuminate\Support\Facades\DB::connection('dizayn')->table('streets as s')
+                    ->join('districts as d', 'd.id', '=', 's.district_id')->get(['s.id', 's.nonres_objects', 'd.name']);
                 $districts = [];
                 foreach ($rows as $r) {
                     $k = DizaynKodStreets::districtKey(Latin::of($r->name));
-                    $districts[$k] = ($districts[$k] ?? 0) + (int) $r->n;
+                    $districts[$k] = ($districts[$k] ?? 0) + (int) $r->nonres_objects;
                 }
 
-                return ['streets' => $rows->mapWithKeys(fn ($r) => [(int) $r->street_id => (int) $r->n])->all(), 'districts' => $districts, 'total' => (int) $rows->sum('n')];
+                return ['streets' => $rows->mapWithKeys(fn ($r) => [(int) $r->id => $r->nonres_objects === null ? null : (int) $r->nonres_objects])->all(),
+                    'districts' => $districts, 'total' => (int) $rows->sum('nonres_objects')];
             });
         } catch (\Throwable $e) {
             report($e);

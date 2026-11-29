@@ -28,7 +28,7 @@
             .'<th style="'.$th.'">Buzilmagan</th><th style="'.$th.'">Qolgan</th><th style="'.$th.'">Bajarilish</th>';
     };
     $ent = fn ($v) => $v === null ? '—' : $n($v);
-    $entTd = 'color:#3b82f6;font-weight:600;';
+    $entTd = 'color:#16a34a;font-weight:600;';
     $groups = '<th></th><th></th><th></th><th></th><th></th>'
         .'<th colspan="3" style="'.$th.$sep.'text-align:center;color:#0891b2;">Dizayn-kod</th>'
         .'<th colspan="6" style="'.$th.$sep.'text-align:center;color:#e11d48;">Noqonuniy obyektlar — ko‘chadan '.$buffer.' m ichida</th>';
@@ -71,7 +71,7 @@
                         <th style="{{ $th }}text-align:left;">Tuman</th>
                         <th style="{{ $th }}">Ko‘chalar</th>
                         <th style="{{ $th }}">km</th>
-                        <th style="{{ $th }}">Kiritilgan tadbirkorlar</th>
+                        <th style="{{ $th }}">Mavjud tadbirkorlar</th>
                         {!! $head() !!}
                     </tr>
                 </thead>
@@ -110,7 +110,7 @@
                             <th style="{{ $th }}text-align:left;">№</th>
                             <th style="{{ $th }}text-align:left;">Ko‘cha</th>
                             <th style="{{ $th }}">km</th>
-                            <th style="{{ $th }}">Kiritilgan tadbirkorlar</th>
+                            <th style="{{ $th }}">Mavjud tadbirkorlar</th>
                             {!! $head() !!}
                         </tr>
                     </thead>
