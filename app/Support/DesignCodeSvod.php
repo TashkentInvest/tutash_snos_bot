@@ -135,6 +135,44 @@ class DesignCodeSvod
                 ->sortByDesc(fn ($s) => $s['snos']['total'])->values()->all();
         }
 
-        return ['configured' => DizaynKodStreets::configured(), 'total' => self::sum($streets), 'districts' => $rows, 'streets' => $list, 'buffer' => $buffer];
+        // tuman xodimlari Dizayn-kod botida kiritgan tadbirkorlar (Dizayn bazasidan; ulanish bo'lmasa — null, ustunda «—»)
+        $e = self::entered();
+        $total = self::sum($streets) + ['entered' => $e ? $e['total'] : null];
+        $rows = array_map(fn ($r) => $r + ['entered' => $e ? ($e['districts'][DizaynKodStreets::districtKey($r['name'])] ?? 0) : null], $rows);
+        $list = array_map(fn ($s) => $s + ['entered' => $e ? ($e['streets'][$s['id']] ?? 0) : null], $list);
+
+        return ['configured' => DizaynKodStreets::configured(), 'total' => $total, 'districts' => $rows, 'streets' => $list, 'buffer' => $buffer];
+    }
+
+    /**
+     * Kiritilgan tadbirkorlar (Dizayn-kod obyektlari, hisobga olinadiganlari): ko'cha id, tuman va shahar bo'yicha.
+     * Tuman va shahar jamiga xaritada chizig'i yo'q ko'chalardagilar ham kiradi.
+     *
+     * @return array{streets: array<int,int>, districts: array<string,int>, total: int}|null
+     */
+    public static function entered(): ?array
+    {
+        if (! \App\Models\Dizayn\Model::available()) {
+            return null;
+        }
+        try {
+            return Cache::remember('dizayn_kod.svod.entered', 60, function (): array {
+                $rows = \Illuminate\Support\Facades\DB::connection('dizayn')->table('objects as o')
+                    ->join('streets as s', 's.id', '=', 'o.street_id')->join('districts as d', 'd.id', '=', 's.district_id')
+                    ->where('o.is_active', true)->groupBy('o.street_id', 'd.name')
+                    ->get(['o.street_id', 'd.name', \Illuminate\Support\Facades\DB::raw('COUNT(*) AS n')]);
+                $districts = [];
+                foreach ($rows as $r) {
+                    $k = DizaynKodStreets::districtKey(Latin::of($r->name));
+                    $districts[$k] = ($districts[$k] ?? 0) + (int) $r->n;
+                }
+
+                return ['streets' => $rows->mapWithKeys(fn ($r) => [(int) $r->street_id => (int) $r->n])->all(), 'districts' => $districts, 'total' => (int) $rows->sum('n')];
+            });
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 }

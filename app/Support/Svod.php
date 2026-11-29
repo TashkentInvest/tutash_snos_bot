@@ -208,7 +208,7 @@ class Svod
         $text = $c('#111111');
         $head = $c('#e2efda');
         $sum = $c('#ddebf7');
-        $palette = ['red' => $c('#c0392b'), 'green' => $c('#1e8449'), 'orange' => $c('#b9770e')];
+        $palette = ['red' => $c('#c0392b'), 'green' => $c('#1e8449'), 'orange' => $c('#b9770e'), 'blue' => $c('#1d4ed8')];
         imagefilledrectangle($img, 0, 0, $width, $height, $white);
 
         $center = function (string $s, int $x, int $y, int $w, int $h, float $size, string $f, int $color) use ($img, $k) {

@@ -21,6 +21,11 @@ class DesignCodeReport
         return $dec ? rtrim(rtrim($s, '0'), ',') : $s; // butun son: 0 — bo'sh katak emas, «0»
     }
 
+    private static function entered(?int $v): string
+    {
+        return $v === null ? '—' : self::num($v, 0);
+    }
+
     public static function png(int $buffer, \DateTimeInterface $day, ?callable $t = null): string
     {
         $svod = DesignCodeSvod::build($buffer);
@@ -28,20 +33,20 @@ class DesignCodeReport
         foreach ([['name' => 'Toshkent shahar jami'] + $svod['total'], ...$svod['districts']] as $n => $r) {
             $s = $r['snos'];
             $rows[] = [
-                'cells' => [$n ? (string) $n : '', $r['name'], (string) $r['streets'], self::num($r['km']),
+                'cells' => [$n ? (string) $n : '', $r['name'], (string) $r['streets'], self::num($r['km']), self::entered($r['entered'] ?? null),
                     self::num($r['dk_total'], 0), self::num($r['dk_installed'], 0), self::num($r['dk_pct']).'%',
                     (string) $s['total'], (string) $s['demolished'], (string) $s['in_progress'], (string) $s['not_demolished'],
                     $s['total'] ? self::num($s['pct']).'%' : '—'],
                 'sum' => $n === 0,
-                'colors' => [5 => 'green', 8 => 'green', 9 => 'orange'],
+                'colors' => [4 => 'blue', 6 => 'green', 9 => 'green', 10 => 'orange'],
             ];
         }
 
         return Svod::table(
             'Dizayn-kod ko‘chalari va noqonuniy obyektlar (ko‘chadan '.$buffer.' m ichida), '.$day->format('d.m.Y'),
-            ['№', 'Tuman nomi', "Ko‘cha-\nlar", 'km', "Dizayn-kod\nobyektlari", "Talabga\nkeltirildi", "Bajarilish\n(DK)",
+            ['№', 'Tuman nomi', "Ko‘cha-\nlar", 'km', "Kiritilgan\ntadbirkorlar", "Dizayn-kod\nobyektlari", "Talabga\nkeltirildi", "Bajarilish\n(DK)",
                 "Noqonuniy\n(jami)", "Buzil-\ngan", "Jarayon-\nda", "Buzil-\nmagan", "Bajarilish\n(buzish)"],
-            [40, 210, 74, 64, 104, 98, 98, 98, 80, 80, 74, 98], $rows, $t);
+            [40, 210, 74, 64, 110, 104, 98, 98, 98, 80, 80, 74, 98], $rows, $t);
     }
 
     public static function caption(int $buffer, \DateTimeInterface $day): string
@@ -51,6 +56,7 @@ class DesignCodeReport
 
         return "🛣 <b>Dizayn-kod ko‘chalari svodi</b> — {$day->format('d.m.Y')}\n\n"
             ."Ko‘chalar: <b>{$t['streets']}</b> ta · ".self::num($t['km'])." km\n"
+            .(($t['entered'] ?? null) !== null ? 'Kiritilgan tadbirkorlar: <b>'.self::num($t['entered'], 0)."</b>\n" : '')
             .'Dizayn-kod obyektlari: <b>'.self::num($t['dk_total'], 0).'</b>, talabga keltirildi <b>'.self::num($t['dk_installed'], 0).'</b> ('.self::num($t['dk_pct'])."%)\n\n"
             ."Ko‘chadan {$buffer} m ichidagi noqonuniy obyektlar: <b>{$s['total']}</b> ta\n"
             ."Buzilgan: <b>{$s['demolished']}</b> · jarayonda: {$s['in_progress']} · qolgan: <b>{$s['left']}</b> (".self::num($s['pct']).'% bajarildi)';
@@ -66,20 +72,20 @@ class DesignCodeReport
             $s = $r['snos'] ?? DesignCodeSvod::siteCounts([]);
             $km = $n ? ($r['length_km'] ?? $r['drawn_km'] ?? 0) : $r['km'];
             $rows[] = [
-                'cells' => [$n ? (string) $n : '', $r['name'].($n && empty($r['shape']) ? ' *' : ''), self::num((float) $km),
+                'cells' => [$n ? (string) $n : '', $r['name'].($n && empty($r['shape']) ? ' *' : ''), self::num((float) $km), self::entered($r['entered'] ?? null),
                     self::num($r['dk_total'] ?? 0, 0), self::num($r['dk_installed'] ?? 0, 0), self::num($r['dk_pct'] ?? 0).'%',
                     (string) $s['total'], (string) $s['demolished'], (string) $s['in_progress'], (string) $s['not_demolished'],
                     $s['total'] ? self::num($s['pct']).'%' : '—'],
                 'sum' => $n === 0,
-                'colors' => [4 => 'green', 7 => 'green', 8 => 'orange'],
+                'colors' => [3 => 'blue', 5 => 'green', 8 => 'green', 9 => 'orange'],
             ];
         }
 
         return Svod::table(
             ($d['name'] ?? 'Tuman').' — Dizayn-kod ko‘chalari kesimida (ko‘chadan '.$buffer.' m ichida), '.$day->format('d.m.Y'),
-            ['№', 'Ko‘cha nomi', 'km', "Dizayn-kod\nobyektlari", "Talabga\nkeltirildi", "Bajarilish\n(DK)",
+            ['№', 'Ko‘cha nomi', 'km', "Kiritilgan\ntadbirkorlar", "Dizayn-kod\nobyektlari", "Talabga\nkeltirildi", "Bajarilish\n(DK)",
                 "Noqonuniy\n(jami)", "Buzil-\ngan", "Jarayon-\nda", "Buzil-\nmagan", "Bajarilish\n(buzish)"],
-            [40, 300, 64, 104, 98, 98, 98, 80, 80, 74, 98], $rows, $t);
+            [40, 300, 64, 110, 104, 98, 98, 98, 80, 80, 74, 98], $rows, $t);
     }
 
     public static function districtCaption(int $buffer, int $districtId, \DateTimeInterface $day): string
@@ -92,6 +98,7 @@ class DesignCodeReport
 
         return "🛣 <b>{$d['name']} — Dizayn-kod ko‘chalari</b> — {$day->format('d.m.Y')}\n\n"
             ."Ko‘chalar: <b>{$d['streets']}</b> ta · ".self::num($d['km'])." km\n"
+            .(($d['entered'] ?? null) !== null ? 'Kiritilgan tadbirkorlar: <b>'.self::num($d['entered'], 0)."</b>\n" : '')
             .'Dizayn-kod obyektlari: <b>'.self::num($d['dk_total'], 0).'</b>, talabga keltirildi <b>'.self::num($d['dk_installed'], 0).'</b> ('.self::num($d['dk_pct'])."%)\n"
             ."Ko‘chadan {$buffer} m ichida noqonuniy: <b>{$s['total']}</b> · buzilgan <b>{$s['demolished']}</b> · qolgan <b>{$s['left']}</b>"
             .(collect(DesignCodeSvod::build($buffer, $districtId)['streets'])->contains(fn ($x) => ! $x['shape']) ? "\n\n<i>* — ko‘cha chizmasi taxminiy (boshi va oxiri).</i>" : '');

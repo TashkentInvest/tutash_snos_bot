@@ -27,7 +27,9 @@
             .'<th style="'.$th.$sep.'">Jami</th><th style="'.$th.'">Buzilgan</th><th style="'.$th.'">Jarayonda</th>'
             .'<th style="'.$th.'">Buzilmagan</th><th style="'.$th.'">Qolgan</th><th style="'.$th.'">Bajarilish</th>';
     };
-    $groups = '<th></th><th></th><th></th><th></th>'
+    $ent = fn ($v) => $v === null ? '—' : $n($v);
+    $entTd = 'color:#3b82f6;font-weight:600;';
+    $groups = '<th></th><th></th><th></th><th></th><th></th>'
         .'<th colspan="3" style="'.$th.$sep.'text-align:center;color:#0891b2;">Dizayn-kod</th>'
         .'<th colspan="6" style="'.$th.$sep.'text-align:center;color:#e11d48;">Noqonuniy obyektlar — ko‘chadan '.$buffer.' m ichida</th>';
 @endphp
@@ -69,6 +71,7 @@
                         <th style="{{ $th }}text-align:left;">Tuman</th>
                         <th style="{{ $th }}">Ko‘chalar</th>
                         <th style="{{ $th }}">km</th>
+                        <th style="{{ $th }}">Kiritilgan tadbirkorlar</th>
                         {!! $head() !!}
                     </tr>
                 </thead>
@@ -78,6 +81,7 @@
                         <td style="{{ $td }}text-align:left;">Toshkent shahar jami</td>
                         <td style="{{ $td }}">{{ $t['streets'] }}</td>
                         <td style="{{ $td }}">{{ $km($t['km']) }}</td>
+                        <td style="{{ $td.$entTd }}">{{ $ent($t['entered']) }}</td>
                         {!! $cells($t) !!}
                     </tr>
                     @foreach ($d['districts'] as $i => $r)
@@ -86,6 +90,7 @@
                             <td style="{{ $td }}text-align:left;">{{ $r['name'] }}</td>
                             <td style="{{ $td }}">{{ $r['streets'] }}</td>
                             <td style="{{ $td }}">{{ $km($r['km']) }}</td>
+                            <td style="{{ $td.$entTd }}">{{ $ent($r['entered']) }}</td>
                             {!! $cells($r) !!}
                         </tr>
                     @endforeach
@@ -100,11 +105,12 @@
             <div style="overflow-x:auto;">
                 <table class="dk-t">
                     <thead>
-                        <tr style="border-bottom:none;">{!! $groups !!}</tr>
+                        <tr style="border-bottom:none;">{!! substr($groups, strlen('<th></th>')) !!}</tr>
                         <tr>
                             <th style="{{ $th }}text-align:left;">№</th>
                             <th style="{{ $th }}text-align:left;">Ko‘cha</th>
-                                                        <th style="{{ $th }}">km</th>
+                            <th style="{{ $th }}">km</th>
+                            <th style="{{ $th }}">Kiritilgan tadbirkorlar</th>
                             {!! $head() !!}
                         </tr>
                     </thead>
@@ -113,13 +119,15 @@
                             <td style="{{ $td }}"></td>
                             <td style="{{ $td }}text-align:left;">Tuman jami</td>
                             <td style="{{ $td }}">{{ $km($sel['km']) }}</td>
+                            <td style="{{ $td.$entTd }}">{{ $ent($sel['entered']) }}</td>
                             {!! $cells($sel) !!}
                         </tr>
                         @foreach ($d['streets'] as $i => $s)
                             <tr wire:key="s-{{ $s['id'] }}" @class(['dk-sel' => $street === (int) $s['id']])>
                                 <td style="{{ $td }}text-align:left;opacity:.6;">{{ $i + 1 }}</td>
                                 <td style="{{ $td }}text-align:left;white-space:normal;min-width:180px;">{{ $s['name'] }}@unless ($s['shape'])<div style="font-size:11px;opacity:.6;">chizmasi taxminiy (boshi va oxiri)</div>@endunless</td>
-                                                                <td style="{{ $td }}">{{ ($s['length_km'] ?? $s['drawn_km']) !== null ? $km($s['length_km'] ?? $s['drawn_km']) : '—' }}</td>
+                                <td style="{{ $td }}">{{ ($s['length_km'] ?? $s['drawn_km']) !== null ? $km($s['length_km'] ?? $s['drawn_km']) : '—' }}</td>
+                                <td style="{{ $td.$entTd }}">{{ $ent($s['entered']) }}</td>
                                 {!! $cells($s) !!}
                             </tr>
                         @endforeach

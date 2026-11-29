@@ -15,7 +15,7 @@ use Tests\TestCase;
 /** «Umumiy xarita» → «Dizayn-kod ko‘chalari»: boshqa tizim API'sidan (token serverda), tuman bo'yicha filtr, xato bo'lsa yiqilmaydi. */
 class DizaynKodMapTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Concerns\UsesDizaynDb;
 
     private const URL = 'https://dk.test/api/v1/streets';
 
@@ -138,6 +138,33 @@ class DizaynKodMapTest extends TestCase
         \Livewire\Livewire::test(\App\Filament\Pages\Dashboard::class)->mountAction('sendInspectionReport')
             ->setActionData(['images' => ['designcode'], 'buffer' => 100])->assertSee('Dizayn-kod ko‘chalari svodi')->assertSee('100 m ichida');
     }
+
+    /** Svodda km dan keyin «Kiritilgan tadbirkorlar» — Dizayn bazasidan; tuman jamiga chizig'i yo'q ko'chadagilar ham kiradi. */
+    public function test_svod_shows_businesses_entered_from_dizayn_db(): void
+    {
+        $this->setUpDizaynDb();
+        $now = now()->utc()->format('Y-m-d H:i:s');
+        $d = $this->dz('districts', ['name' => 'Чилонзор тумани', 'sort_order' => 1]);
+        foreach ([1, 2, 3] as $id) {
+            $this->dz('streets', ['id' => $id, 'district_id' => $d, 'name' => "Кўча $id"]);
+        }
+        foreach ([[1, true], [1, true], [2, true], [3, true], [2, false]] as $i => [$street, $active]) {
+            $this->dz('objects', ['street_id' => $street, 'shop_name' => "Do‘kon $i", 'status' => 'pending', 'is_active' => $active, 'created_at' => $now, 'updated_at' => $now]);
+        }
+        $ch = District::create(['name' => 'Chilonzor tumani', 'phone' => '901000002']);
+        Http::fake([self::URL => Http::response(['features' => [
+            $this->feature(1, 'Chilonzor tumani', [[69.20, 41.28], [69.22, 41.28]]),
+            $this->feature(2, 'Chilonzor tumani', [[69.20, 41.28], [69.20, 41.30]]),
+        ]])]);
+        $this->actingAs($this->admin());
+
+        $s = \App\Support\DesignCodeSvod::build(50, $ch->id);
+        $this->assertSame([4, 4], [$s['total']['entered'], $s['districts'][0]['entered']]); // 3-ko'cha (xaritada yo'q) ham, nofaol emas
+        $this->assertSame([1 => 2, 2 => 1], collect($s['streets'])->pluck('entered', 'id')->sortKeys()->all());
+        $this->get('/admin/designcode-svod')->assertOk()->assertSee('Kiritilgan tadbirkorlar');
+        $this->assertStringContainsString('Kiritilgan tadbirkorlar: <b>4</b>', \App\Telegram\Support\DesignCodeReport::caption(50, now()));
+        $png = $this->get(route('admin.designcode-svod.png', ['buffer' => 50]))->assertOk()->getContent();
+        $this->assertSame("\x89PNG", substr($png, 0, 4));    }
 
     public function test_all_twelve_districts_match_api_names(): void
     {
