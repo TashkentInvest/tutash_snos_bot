@@ -30,7 +30,7 @@ class DownloadResource extends Resource
 
     protected static ?string $slug = 'dizayn/yuklab-olishlar';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 7;
 
     public static function canViewAny(): bool
     {
