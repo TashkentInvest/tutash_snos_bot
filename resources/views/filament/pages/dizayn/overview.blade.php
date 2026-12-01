@@ -57,11 +57,11 @@
                 <div class="ov-big" style="margin-top:.35rem;color:#3b82f6;">{{ $n($t['confirming']) }}</div>
                 <div class="ov-muted" style="margin-top:.4rem;">kamchilik tuzatilishi kutilmoqda</div>
             </a>
-            <div class="ov-card">
+            <a href="{{ $urls['staff'] }}" class="ov-card" style="display:block;">
                 <div class="ov-label">Tuman xodimlari</div>
                 <div class="ov-big" style="margin-top:.35rem;color:{{ $t['staff_linked'] < $t['staff'] ? '#d97706' : 'var(--ov-text)' }};">{{ $t['staff_linked'] }} <span style="font-size:1rem;font-weight:600;color:var(--ov-muted);">/ {{ $t['staff'] }}</span></div>
                 <div class="ov-muted" style="margin-top:.4rem;">botga bog‘langan · bugun faol: <b style="color:var(--ov-text);">{{ $t['staff_active_today'] }}</b></div>
-            </div>
+            </a>
         </div>
 
         {{-- 3. 14 kunlik faollik + tumanlar --}}

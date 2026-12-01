@@ -144,7 +144,7 @@ class Overview extends Widget
                     ['Javobsiz murojaatlar', $t['feedback_open'], 'jami '.$t['feedback'], $u(\App\Filament\Resources\Dizayn\FeedbackResource::class, ['tableFilters' => ['status' => ['value' => 'new']]]), $t['feedback_open'] ? '#dc2626' : null],
                     ['Kiritilgan tadbirkorlar', $t['objects'], 'bugun +'.$t['objects_today'], $u(\App\Filament\Resources\Dizayn\DesignObjectResource::class), null],
                     ['Dalillar tasdiq kutmoqda', $t['review'], 'jarayonli: '.$t['confirming'], $u(\App\Filament\Resources\Dizayn\InspectionResource::class), $t['review'] ? '#d97706' : null],
-                    ['Tuman xodimlari', $t['staff_linked'].' / '.$t['staff'], 'bugun faol: '.$t['staff_active_today'], null, null],
+                    ['Tuman xodimlari', $t['staff_linked'].' / '.$t['staff'], 'bugun faol: '.$t['staff_active_today'], \App\Filament\Pages\Dizayn\DizaynStaff::getUrl(), $t['staff_linked'] < $t['staff'] ? '#d97706' : null],
                 ]];
             }
         } catch (\Throwable $e) {

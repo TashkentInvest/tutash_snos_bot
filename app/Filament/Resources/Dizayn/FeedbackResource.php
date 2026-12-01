@@ -33,7 +33,7 @@ class FeedbackResource extends Resource
 
     protected static ?string $slug = 'dizayn/murojaatlar';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     public static function canViewAny(): bool
     {

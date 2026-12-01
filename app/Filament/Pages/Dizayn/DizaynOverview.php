@@ -59,6 +59,7 @@ class DizaynOverview extends Page
                 'inspections' => \App\Filament\Resources\Dizayn\InspectionResource::getUrl(),
                 'process' => \App\Filament\Resources\Dizayn\InspectionResource::getUrl('index', ['activeTab' => 'process']),
                 'map' => DizaynMap::getUrl(),
+                'staff' => DizaynStaff::getUrl(),
             ],
         ];
     }

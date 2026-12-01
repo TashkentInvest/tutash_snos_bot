@@ -15,4 +15,9 @@ class District extends Model
     {
         return $this->hasMany(Street::class, 'district_id');
     }
+
+    public function staff(): HasMany
+    {
+        return $this->hasMany(Staff::class, 'district_id');
+    }
 }

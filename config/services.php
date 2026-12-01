@@ -48,6 +48,7 @@ return [
         'enabled' => (bool) env('DIZAYN_BOT_ENABLED', true),
         'data_dir' => env('DIZAYN_DATA_DIR', '/srv/tutash/data'),
         'uploads_dir' => env('DIZAYN_UPLOADS_DIR', '/srv/tutash/uploads'),
+        'username' => env('DIZAYN_BOT_USERNAME', 'DizaynKodBot'), // xodim taklif havolasi uchun
     ],
 
 ];
