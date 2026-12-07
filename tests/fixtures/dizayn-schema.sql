@@ -226,3 +226,4 @@ ALTER TABLE report_recipients ADD COLUMN hourly_report BOOLEAN NOT NULL DEFAULT 
 ALTER TABLE objects ADD COLUMN address TEXT;
 ALTER TABLE objects ADD COLUMN found_lat REAL;
 ALTER TABLE objects ADD COLUMN found_lon REAL;
+ALTER TABLE staff ADD COLUMN district_ids TEXT;

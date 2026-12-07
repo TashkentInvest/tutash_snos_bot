@@ -71,14 +71,55 @@ class DizaynStaff extends Page implements HasTable
     {
         $free = Staff::whereNull('district_id')->orderBy('full_name')->pluck('full_name')->map(fn ($n) => Latin::of($n));
 
-        return 'Tuman qatorini bosing va unga xodimlarni biriktiring. Yashil — botda ishlayapti, kulrang — botga hali bog‘lanmagan, qizil — nofaol.'
+        return 'Tuman qatorini bosing va unga xodimlarni biriktiring. Yashil — botda ishlayapti, kulrang — botga hali bog‘lanmagan, qizil — nofaol. '
+            .'«Hammasiga» — barchasini bir tumanga, bir xodimga yoki hammaga barcha tumanlar.'
             .($free->isNotEmpty() ? ' Hech qaysi tumanga biriktirilmagan: '.$free->implode(', ').'.' : '');
     }
 
     protected function getHeaderActions(): array
     {
-        return [Actions\Action::make('all')->label('Bot va ko‘chalar (to‘liq ro‘yxat)')->icon('heroicon-o-list-bullet')->color('gray')
-            ->url(StaffResource::getUrl('index'))];
+        $everyone = fn () => Staff::where('is_active', true)->pluck('id')->map(fn ($i) => (int) $i)->all();
+
+        return [
+            Actions\ActionGroup::make([
+                Actions\Action::make('allToDistrict')->label('Hammasini bitta tumanga')->icon('heroicon-o-map-pin')
+                    ->modalHeading('Barcha faol xodimlarni bitta tumanga biriktirish')
+                    ->modalDescription('Hamma faol xodim faqat shu tumanda ishlaydi: qo‘shimcha tumanlari va biriktirilgan ko‘chalari olinadi.')
+                    ->form([Forms\Components\Select::make('district')->label('Tuman')->required()->native(false)->options(fn () => StaffResource::districtOptions())])
+                    ->modalSubmitActionLabel('Biriktirish')
+                    ->action(function (array $data) use ($everyone) {
+                        $n = \App\Support\Dizayn\StaffAccess::toDistrict($everyone(), (int) $data['district']);
+                        Notification::make()->success()->title("$n xodim ".Latin::of(District::find($data['district'])?->name).'ga biriktirildi')->send();
+                    }),
+                Actions\Action::make('oneToAll')->label('Bitta xodimga barcha tumanlar')->icon('heroicon-o-user')
+                    ->modalHeading('Xodimga barcha tumanlarni ochish')
+                    ->modalDescription('Xodim botda va Mini App’da barcha tumanlarning ko‘chalarini ko‘radi va ularda ishlay oladi. O‘z tumani o‘zgarmaydi.')
+                    ->form([Forms\Components\Select::make('staff')->label('Xodim')->required()->searchable()->multiple()->options(fn () => self::people())])
+                    ->modalSubmitActionLabel('Ochish')
+                    ->action(function (array $data) {
+                        $n = \App\Support\Dizayn\StaffAccess::grantAll(array_map('intval', (array) $data['staff']));
+                        Notification::make()->success()->title("$n xodimga barcha tumanlar ochildi")->send();
+                    }),
+                Actions\Action::make('allToAll')->label('Hammaga barcha tumanlar')->icon('heroicon-o-globe-alt')->color('success')
+                    ->requiresConfirmation()->modalHeading('Barcha xodimlarga barcha tumanlar')
+                    ->modalDescription('Hamma faol xodim barcha tumanlarning ko‘chalarini ko‘radi va ularda ishlay oladi. Har kimning o‘z tumani o‘zgarmaydi; '
+                        .'keyin «Hammasini o‘z tumaniga» bilan qaytarish mumkin.')
+                    ->modalSubmitActionLabel('Ha, hammaga ochish')
+                    ->action(function () use ($everyone) {
+                        $n = \App\Support\Dizayn\StaffAccess::grantAll($everyone());
+                        Notification::make()->success()->title("$n xodimga barcha tumanlar ochildi")->send();
+                    }),
+                Actions\Action::make('allOwnOnly')->label('Hammasini o‘z tumaniga qaytarish')->icon('heroicon-o-arrow-uturn-left')->color('gray')
+                    ->requiresConfirmation()->modalHeading('Qo‘shimcha tumanlarni hammadan yopish')
+                    ->modalDescription('Har bir xodim yana faqat o‘z tumanida ishlaydi.')
+                    ->action(function () use ($everyone) {
+                        $n = \App\Support\Dizayn\StaffAccess::ownOnly(Staff::pluck('id')->map(fn ($i) => (int) $i)->all());
+                        Notification::make()->success()->title("$n xodim faqat o‘z tumanida")->send();
+                    }),
+            ])->label('Hammasiga')->icon('heroicon-m-user-group')->button()->color('primary'),
+            Actions\Action::make('all')->label('Bot va ko‘chalar (to‘liq ro‘yxat)')->icon('heroicon-o-list-bullet')->color('gray')
+                ->url(StaffResource::getUrl('index')),
+        ];
     }
 
     public function table(Table $table): Table
@@ -97,6 +138,10 @@ class DizaynStaff extends Page implements HasTable
                         $s->user_id !== null => 'success',
                         default => 'gray',
                     }),
+                Tables\Columns\TextColumn::make('also')->label('Qo‘shimcha ko‘radi')->badge()->color('info')->placeholder('—')
+                    ->state(fn (District $record) => $this->extraStaff()->filter(fn (Staff $s) => in_array((int) $record->id, $s->districtIds(), true)
+                        && (int) $s->district_id !== (int) $record->id)->map(fn (Staff $s) => Latin::of($s->full_name))->values()->all())
+                    ->tooltip('Boshqa tumandagi, lekin shu tumanni ham ko‘radigan xodimlar'),
                 Tables\Columns\TextColumn::make('staff_count')->label('Soni')->alignCenter(),
             ])
             ->recordAction('assign')
@@ -140,6 +185,14 @@ class DizaynStaff extends Page implements HasTable
                     ])
                     ->action(fn (array $data) => StaffResource::linkToBot(Staff::findOrFail($data['staff_id']), (int) $data['user_id'])),
             ]);
+    }
+
+    private ?\Illuminate\Support\Collection $extra = null;
+
+    /** Qo'shimcha tumanlari bor xodimlar (bir marta o'qiladi). */
+    private function extraStaff(): \Illuminate\Support\Collection
+    {
+        return $this->extra ??= Staff::whereNotNull('district_ids')->where('district_ids', '!=', '[]')->get(['id', 'full_name', 'district_id', 'district_ids']);
     }
 
     /** @return array<int, string> barcha xodimlar, hozirgi tumani bilan */

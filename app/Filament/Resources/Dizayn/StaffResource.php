@@ -59,14 +59,24 @@ class StaffResource extends Resource
             self::nameField(),
             self::phoneField(),
             self::phoneField('phone2', false),
-            Forms\Components\Select::make('district_id')->label('Tuman')->live()->placeholder('Biriktirilmagan')->native(false)
+            Forms\Components\Select::make('district_id')->label('O‘z tumani')->live()->placeholder('Biriktirilmagan')->native(false)
+                ->helperText('Botda xodim menyusi shu tuman bilan ochiladi.')
                 ->options(fn () => self::districtOptions())
                 ->afterStateUpdated(fn (Forms\Set $set) => $set('priority_streets', [])),
+            Forms\Components\CheckboxList::make('district_ids')->label('Qo‘shimcha tumanlar (bu tumanlarni ham ko‘radi va ishlaydi)')->columnSpanFull()
+                ->options(fn () => self::districtOptions())->columns(4)->gridDirection('row')->bulkToggleable()->live()
+                ->helperText('«Hammasini tanlash» — barcha tumanlar. Bo‘sh qoldirilsa — faqat o‘z tumani. Mini App’da ko‘cha nomi yonida tumani yoziladi.')
+                ->formatStateUsing(fn ($state) => array_map('strval', (array) ($state ?? [])))
+                ->dehydrateStateUsing(fn ($state, Forms\Get $get) => array_values(array_diff(array_map('intval', (array) $state), [(int) $get('district_id')])) ?: null),
             Forms\Components\Select::make('priority_streets')->label('Biriktirilgan ko‘chalar')->multiple()->searchable()->columnSpanFull()
-                ->helperText('Xodim Mini App’da faqat shu ko‘chalarni ko‘radi va ularda ishlaydi. Bo‘sh qoldirilsa — tumanning hamma ko‘chalari.')
-                ->options(fn (Forms\Get $get) => $get('district_id')
-                    ? Street::where('district_id', $get('district_id'))->orderBy('sort_order')->orderBy('id')->pluck('name', 'id')->map(fn ($n) => Latin::of($n))->all()
-                    : [])
+                ->helperText('Xodim Mini App’da faqat shu ko‘chalarni ko‘radi va ularda ishlaydi. Bo‘sh qoldirilsa — tumanlarining hamma ko‘chalari.')
+                ->options(function (Forms\Get $get) {
+                    $ids = array_values(array_unique(array_filter(array_map('intval', [$get('district_id'), ...(array) ($get('district_ids') ?? [])]))));
+                    $names = District::whereIn('id', $ids)->pluck('name', 'id')->map(fn ($n) => preg_replace('/\s+tumani$/u', '', Latin::of($n)));
+
+                    return $ids ? Street::whereIn('district_id', $ids)->orderBy('district_id')->orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'district_id'])
+                        ->mapWithKeys(fn ($s) => [$s->id => Latin::of($s->name).(count($ids) > 1 ? ' ('.$names[$s->district_id].')' : '')])->all() : [];
+                })
                 ->dehydrateStateUsing(fn ($state) => array_values(array_map('intval', (array) $state)) ?: null),
             Forms\Components\Textarea::make('streets_note')->label('Izoh')->rows(2)->columnSpanFull(),
             Forms\Components\Toggle::make('is_active')->label('Faol')->default(true),
@@ -100,6 +110,21 @@ class StaffResource extends Resource
             ->dehydrateStateUsing(fn ($state) => blank($state) ? null : Phone::e164($state));
     }
 
+    /** «Barcha tumanlar» yoki «+ Chilonzor, Mirobod» — o'z tumanidan tashqari ochiq tumanlar. */
+    public static function access(Staff $s): ?string
+    {
+        $extra = array_values(array_diff($s->districtIds(), [(int) $s->district_id]));
+        if (! $extra) {
+            return null;
+        }
+        if ($s->hasAllDistricts()) {
+            return '🌐 Barcha tumanlar';
+        }
+        $names = District::pluck('name', 'id')->map(fn ($n) => preg_replace('/\s+tumani$/u', '', Latin::of($n)));
+
+        return '+ '.collect($extra)->map(fn ($id) => $names[$id] ?? $id)->implode(', ');
+    }
+
     private static function streetNames(Staff $s): string
     {
         $ids = $s->streetIds();
@@ -126,7 +151,7 @@ class StaffResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('full_name')->label('F.I.Sh.')->formatStateUsing(fn ($state) => Latin::of($state))->weight('medium')
                     ->searchable(query: fn ($query, string $search) => $query->whereRaw('LOWER(full_name) LIKE ?', ['%'.mb_strtolower($search).'%']))
-                    ->description(fn (Staff $s) => self::streetNames($s) ?: $s->streets_note),
+                    ->description(fn (Staff $s) => collect([self::access($s), self::streetNames($s) ?: $s->streets_note])->filter()->implode(' · ') ?: null),
                 Tables\Columns\TextColumn::make('phone')->label('Telefon')->formatStateUsing(fn ($state) => Phone::format($state))->copyable()
                     ->searchable(query: fn ($query, string $search) => $query->where(fn ($w) => $w->where('phone', 'like', '%'.preg_replace('/\D/', '', $search).'%')
                         ->orWhere('phone2', 'like', '%'.preg_replace('/\D/', '', $search).'%')))
@@ -154,6 +179,30 @@ class StaffResource extends Resource
                 Tables\Filters\TernaryFilter::make('linked')->label('Botga bog‘langan')
                     ->queries(true: fn ($query) => $query->whereNotNull('user_id'), false: fn ($query) => $query->whereNull('user_id')),
                 Tables\Filters\TernaryFilter::make('is_active')->label('Faol'),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkAction::make('toDistrict')->label('Bitta tumanga biriktirish')->icon('heroicon-o-map-pin')->color('primary')
+                    ->modalHeading('Belgilangan xodimlarni bitta tumanga biriktirish')
+                    ->modalDescription('Ular faqat shu tumanda ishlaydi: qo‘shimcha tumanlari va biriktirilgan ko‘chalari olinadi.')
+                    ->form([Forms\Components\Select::make('district')->label('Tuman')->required()->native(false)->options(fn () => self::districtOptions())])
+                    ->action(function (\Illuminate\Support\Collection $records, array $data) {
+                        $n = \App\Support\Dizayn\StaffAccess::toDistrict($records->modelKeys(), (int) $data['district']);
+                        Notification::make()->success()->title("$n xodim ".Latin::of(District::find($data['district'])?->name).'ga biriktirildi')->send();
+                    })->deselectRecordsAfterCompletion(),
+                Tables\Actions\BulkAction::make('grantAll')->label('Barcha tumanlarni ochish')->icon('heroicon-o-globe-alt')->color('success')
+                    ->requiresConfirmation()->modalHeading('Belgilangan xodimlarga barcha tumanlar')
+                    ->modalDescription('Xodimlar botda va Mini App’da barcha tumanlarning ko‘chalarini ko‘radi va ularda ishlay oladi. O‘z tumani o‘zgarmaydi.')
+                    ->action(function (\Illuminate\Support\Collection $records) {
+                        $n = \App\Support\Dizayn\StaffAccess::grantAll($records->modelKeys());
+                        Notification::make()->success()->title("$n xodimga barcha tumanlar ochildi")->send();
+                    })->deselectRecordsAfterCompletion(),
+                Tables\Actions\BulkAction::make('ownOnly')->label('Faqat o‘z tumani')->icon('heroicon-o-arrow-uturn-left')->color('gray')
+                    ->requiresConfirmation()->modalHeading('Qo‘shimcha tumanlarni yopish')
+                    ->modalDescription('Belgilangan xodimlar yana faqat o‘z tumanida ishlaydi.')
+                    ->action(function (\Illuminate\Support\Collection $records) {
+                        $n = \App\Support\Dizayn\StaffAccess::ownOnly($records->modelKeys());
+                        Notification::make()->success()->title("$n xodim faqat o‘z tumanida")->send();
+                    })->deselectRecordsAfterCompletion(),
             ])
             ->actions([
                 self::linkAction(),

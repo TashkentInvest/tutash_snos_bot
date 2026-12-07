@@ -17,7 +17,7 @@ class Staff extends Model
 
     protected $guarded = ['id', 'user_id', 'created_at'];
 
-    protected $casts = ['district_id' => 'integer', 'user_id' => 'integer', 'is_active' => 'boolean', 'priority_streets' => 'array', 'created_at' => 'datetime'];
+    protected $casts = ['district_id' => 'integer', 'user_id' => 'integer', 'is_active' => 'boolean', 'priority_streets' => 'array', 'district_ids' => 'array', 'created_at' => 'datetime'];
 
     protected static function booted(): void
     {
@@ -55,14 +55,38 @@ class Staff extends Model
         return $this->hasMany(DesignObject::class, 'created_by');
     }
 
-    /** @return list<int>|null biriktirilgan ko'chalar; null — tumanning hamma ko'chalari */
+    /**
+     * @return list<int> xodim ishlaydigan tumanlar: o'z tumani (district_id) birinchi, keyin qo'shimchalari (district_ids).
+     *                   Bot va Mini App ham shu qoida bilan (bot/db.py staff_district_ids, web Staff::districtIds).
+     */
+    public function districtIds(): array
+    {
+        $ids = $this->district_id ? [(int) $this->district_id] : [];
+        foreach ((array) ($this->district_ids ?? []) as $x) {
+            if (is_numeric($x) && ! in_array((int) $x, $ids, true)) {
+                $ids[] = (int) $x;
+            }
+        }
+
+        return $ids;
+    }
+
+    /** Barcha tumanlar ochiqmi (har bir tuman o'z yoki qo'shimcha tumanida). */
+    public function hasAllDistricts(?array $all = null): bool
+    {
+        $all ??= District::pluck('id')->map(fn ($i) => (int) $i)->all();
+
+        return $all && ! array_diff($all, $this->districtIds());
+    }
+
+    /** @return list<int>|null biriktirilgan ko'chalar; null — tumanlarining hamma ko'chalari */
     public function streetIds(): ?array
     {
         $ids = array_values(array_unique(array_map('intval', $this->priority_streets ?? [])));
         if (! $ids) {
             return null;
         }
-        $ids = Street::query()->where('district_id', $this->district_id)->whereIn('id', $ids)->pluck('id')->map(fn ($i) => (int) $i)->all();
+        $ids = Street::query()->whereIn('district_id', $this->districtIds())->whereIn('id', $ids)->pluck('id')->map(fn ($i) => (int) $i)->all();
 
         return $ids ?: null;
     }

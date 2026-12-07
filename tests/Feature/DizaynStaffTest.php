@@ -54,6 +54,41 @@ class DizaynStaffTest extends TestCase
             ->assertHasActionErrors(['phone']);
     }
 
+    /** Hammasini bitta tumanga, bitta xodimga barcha tumanlar, hammaga barcha tumanlar va qaytarish. */
+    public function test_bulk_district_access(): void
+    {
+        $karimov = Staff::where('phone', '+998901110000')->value('id');
+        $olimov = Staff::where('phone', '+998901110001')->value('id');
+        Staff::whereKey($karimov)->update(['priority_streets' => json_encode([1])]);
+
+        // hammasi Mirobodga: Karimovning Uchtepadagi ko'chalari olinadi
+        Livewire::test(DizaynStaff::class)->callAction('allToDistrict', ['district' => $this->mirobod])->assertHasNoActionErrors();
+        $this->assertSame([[$this->mirobod], [$this->mirobod]], [Staff::find($karimov)->districtIds(), Staff::find($olimov)->districtIds()]);
+        $this->assertNull(Staff::find($karimov)->priority_streets);
+
+        // bitta xodimga barcha tumanlar: o'z tumani o'zgarmaydi
+        Livewire::test(DizaynStaff::class)->callAction('oneToAll', ['staff' => [$karimov]])->assertHasNoActionErrors();
+        $k = Staff::find($karimov);
+        $this->assertSame([$this->mirobod, $this->uchtepa], $k->districtIds());
+        $this->assertTrue($k->hasAllDistricts());
+        $this->assertFalse(Staff::find($olimov)->hasAllDistricts());
+        $this->get('/admin/dizayn/xodimlar/royxat')->assertOk()->assertSee('Barcha tumanlar');
+        $this->get('/admin/dizayn/xodimlar')->assertOk()->assertSee('Qo‘shimcha ko‘radi')->assertSee('Karimov Botir');
+
+        // hammaga, keyin qaytarish
+        Livewire::test(DizaynStaff::class)->callAction('allToAll')->assertHasNoActionErrors();
+        $this->assertTrue(Staff::find($olimov)->hasAllDistricts());
+        Livewire::test(ManageStaff::class)->callTableBulkAction('ownOnly', Staff::whereKey($olimov)->get())->assertHasNoTableBulkActionErrors();
+        $this->assertSame([$this->mirobod], Staff::find($olimov)->districtIds());
+        Livewire::test(ManageStaff::class)->callTableBulkAction('toDistrict', Staff::whereKey($karimov)->get(), ['district' => $this->uchtepa])->assertHasNoTableBulkActionErrors();
+        $this->assertSame([$this->uchtepa], Staff::find($karimov)->districtIds());
+
+        // tahrirlash: qo'shimcha tumanlar belgilanadi (o'z tumani ro'yxatga yozilmaydi)
+        Livewire::test(ManageStaff::class)->callTableAction('edit', Staff::find($olimov), ['district_ids' => [(string) $this->mirobod, (string) $this->uchtepa]])
+            ->assertHasNoTableActionErrors();
+        $this->assertSame([$this->uchtepa], Staff::find($olimov)->district_ids);
+    }
+
     public function test_link_to_bot_and_invite(): void
     {
         $now = now()->utc()->format('Y-m-d H:i:s');
