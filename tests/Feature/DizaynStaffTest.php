@@ -41,10 +41,17 @@ class DizaynStaffTest extends TestCase
         $this->get('/admin/dizayn/xodimlar')->assertOk()->assertSee('Uchtepa tumani')->assertSee('Karimov Botir')->assertSee('Olimov Sardor');
         $this->get('/admin/dizayn/xodimlar/royxat')->assertOk()->assertSee('Karimov Botir')->assertSee('+998 90 111 00 00')->assertSee('Bu raqam botda yo‘q');
 
-        // Uchtepaga Olimovni o'tkazamiz, Karimov tumandan olinadi
+        // Uchtepaga Olimovni parallel qo'shamiz (Mirobodda ham qoladi), Karimov Uchtepadan olinadi
         $olimov = Staff::where('phone', '+998901110001')->value('id');
         Livewire::test(DizaynStaff::class)->callTableAction('assign', District::find($this->uchtepa), ['staff' => [$olimov]])->assertHasNoTableActionErrors();
-        $this->assertSame([$this->uchtepa, null], [Staff::find($olimov)->district_id, Staff::where('phone', '+998901110000')->value('district_id')]);
+        $this->assertSame([$this->mirobod, $this->uchtepa], Staff::find($olimov)->districtIds());
+        $this->assertSame([], Staff::where('phone', '+998901110000')->first()->districtIds());
+        // Mirobod oynasidan olinsa — o'z tumani Uchtepaga o'tadi (bot menyusi shu bilan ochiladi)
+        Livewire::test(DizaynStaff::class)->callTableAction('assign', District::find($this->mirobod), ['staff' => []])->assertHasNoTableActionErrors();
+        $o = Staff::find($olimov);
+        $this->assertSame([$this->uchtepa, null], [$o->district_id, $o->district_ids]);
+        Livewire::test(DizaynStaff::class)->callTableAction('assign', District::find($this->mirobod), ['staff' => [$olimov]])->assertHasNoTableActionErrors();
+        $this->get('/admin/dizayn/xodimlar')->assertOk()->assertSee('Olimov Sardor');
 
         // yangi xodim: raqam bot ko'rinishida saqlanadi, takror raqam qabul qilinmaydi
         Livewire::test(ManageStaff::class)->callAction('create', ['full_name' => 'Yangi Xodim', 'phone' => '90 222 33 44', 'district_id' => $this->mirobod, 'is_active' => true])
@@ -73,7 +80,7 @@ class DizaynStaffTest extends TestCase
         $this->assertTrue($k->hasAllDistricts());
         $this->assertFalse(Staff::find($olimov)->hasAllDistricts());
         $this->get('/admin/dizayn/xodimlar/royxat')->assertOk()->assertSee('Barcha tumanlar');
-        $this->get('/admin/dizayn/xodimlar')->assertOk()->assertSee('Qo‘shimcha ko‘radi')->assertSee('Karimov Botir');
+        $this->get('/admin/dizayn/xodimlar')->assertOk()->assertSee('parallel biriktirilgan')->assertSee('Karimov Botir');
 
         // hammaga, keyin qaytarish
         Livewire::test(DizaynStaff::class)->callAction('allToAll')->assertHasNoActionErrors();

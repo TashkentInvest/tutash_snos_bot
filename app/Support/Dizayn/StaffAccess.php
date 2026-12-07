@@ -19,6 +19,40 @@ class StaffAccess
         return District::orderBy('sort_order')->orderBy('id')->pluck('id')->map(fn ($i) => (int) $i)->all();
     }
 
+    /**
+     * Tuman oynasidagi ro'yxat: belgilanganlar shu tumanda ham ishlaydi (boshqa tumanlari qoladi — parallel), belgilanmagan
+     * avvalgilar faqat shu tumandan olinadi. Tumani yo'q xodim uchun shu tuman o'z tumani bo'ladi; o'z tumanidan olinganning
+     * o'z tumani keyingi qo'shimcha tumaniga o'tadi (bot menyusi o'z tumani bilan ochiladi).
+     */
+    public static function setMembers(int $districtId, array $staffIds): void
+    {
+        DB::connection('dizayn')->transaction(function () use ($districtId, $staffIds) {
+            foreach (Staff::get(['id', 'district_id', 'district_ids', 'priority_streets']) as $s) {
+                $ids = $s->districtIds();
+                $wanted = in_array((int) $s->id, $staffIds, true);
+                $has = in_array($districtId, $ids, true);
+                if ($wanted === $has) {
+                    continue;
+                }
+                $ids = $wanted ? [...$ids, $districtId] : array_values(array_diff($ids, [$districtId]));
+                $own = $ids[0] ?? null;
+                $extra = array_values(array_slice($ids, 1));
+                Staff::whereKey($s->id)->update(['district_id' => $own, 'district_ids' => $extra ? json_encode($extra) : null,
+                    // olingan tumandagi biriktirilgan ko'chalar endi kerak emas
+                    'priority_streets' => $wanted ? $s->getRawOriginal('priority_streets') : self::streetsWithout($s, $districtId)]);
+            }
+        });
+        self::audit('members', $staffIds, ['district' => $districtId]);
+    }
+
+    private static function streetsWithout(Staff $s, int $districtId): ?string
+    {
+        $keep = \App\Models\Dizayn\Street::whereIn('id', array_map('intval', (array) ($s->priority_streets ?? [])))
+            ->where('district_id', '!=', $districtId)->pluck('id')->map(fn ($i) => (int) $i)->all();
+
+        return $keep ? json_encode(array_values($keep)) : null;
+    }
+
     /** Tanlanganlar endi faqat shu tumanda ishlaydi (qo'shimcha tumanlar va ko'chalar olinadi). */
     public static function toDistrict(array $staffIds, int $districtId): int
     {
