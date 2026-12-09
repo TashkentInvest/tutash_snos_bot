@@ -214,3 +214,29 @@ Namunalar sinov ma’lumotlaridan olingan, papka: `docs/api/samples/`.
 | `tasks.json` | `/tasks` |
 | `summary-week.json` | `/summary?period=week` |
 | `meta.json` | `/meta` |
+
+## 9. Kunlik avtomatik eksport (07:00)
+
+Har kuni Toshkent vaqti bilan **07:00** da serverda `analytics:export` buyrug‘i ishga tushadi va **kechagi yakunlangan ish kuni** bo‘yicha eksport tayyorlaydi:
+
+- Ish kunlari — dushanba–shanba. Dam olish kuni o‘tkazib yuboriladi.
+- Fayllar JSON va CSV formatida: `staff`, `attendance`, `checkins`, `outside-attempts`, `tasks`, `summary-day` hamda `README.txt`.
+- Joyi: serverda `storage/app/analytics-exports/<sana>/`. Fayllar 180 kun saqlanadi.
+- Ma’lumotlar anonim. Fayllarda token yo‘q, chunki eksport ma’lumotni bazadan to‘g‘ridan-to‘g‘ri oladi va tokenni ishlatmaydi.
+- Oraliq bo‘yicha qo‘lda eksport ham qilish mumkin. Bunda har kun alohida papkaga yoziladi, qo‘shimcha ravishda oraliq jamlanmasi (haftalik ham) chiqadi:
+  `php artisan analytics:export --from=2026-12-01 --to=2026-12-08`
+
+## 10. Maxfiy Google Drive papkasiga yuklash
+
+Eksport papka **egasining Google akkaunti nomidan** yuklanadi (OAuth refresh token). Shu sababli fayllar egasiniki bo‘ladi va faqat u ko‘radi. Papka hech kimga ulashilmaydi.
+
+Sozlash (bir marta):
+
+1. Google Drive’da papka yarating (masalan «SNOS analitik — maxfiy»). Uni hech kimga ulashmang. Manzil satridagi papka id sini oling.
+2. Google Cloud Console’da OAuth Client yarating (Desktop app). `https://www.googleapis.com/auth/drive` huquqi bilan egasining akkauntidan refresh token oling.
+3. Serverdagi `.env` fayliga to‘rtta qiymatni yozing:
+   `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`.
+   Bu qiymatlar faqat serverda turadi: hisobot va chatlarga yozilmaydi.
+4. Shundan so‘ng 07:00 dagi eksport papka ichida har sana uchun alohida papka ochadi va fayllarni o‘sha yerga yuklaydi.
+
+Sozlanmagan bo‘lsa, eksport faqat serverda saqlanadi. Har bir eksport tizim jurnaliga yoziladi (`analytics.export`).
