@@ -1,0 +1,48 @@
+{
+    "data": [
+        {
+            "date": "2026-12-09",
+            "slot": "11:00",
+            "staff": "X-002",
+            "role": "contract",
+            "districts": [
+                "Yunusobod tumani"
+            ],
+            "status": "answered",
+            "counted": true,
+            "requested_at": "2026-12-09T11:00:00+05:00",
+            "deadline": "2026-12-09T11:59:59+05:00",
+            "responded_at": "2026-12-09T11:05:00+05:00",
+            "response_minutes": 5,
+            "in_area": true,
+            "far_from_objects": false,
+            "low_gps_accuracy": false
+        },
+        {
+            "date": "2026-12-09",
+            "slot": "12:00",
+            "staff": "X-002",
+            "role": "contract",
+            "districts": [
+                "Yunusobod tumani"
+            ],
+            "status": "pending",
+            "counted": false,
+            "requested_at": "2026-12-09T12:00:00+05:00",
+            "deadline": "2026-12-09T12:59:59+05:00",
+            "responded_at": null,
+            "response_minutes": null,
+            "in_area": null,
+            "far_from_objects": false,
+            "low_gps_accuracy": false
+        }
+    ],
+    "meta": {
+        "resource": "checkins",
+        "count": 2,
+        "from": "2026-12-09",
+        "to": "2026-12-09",
+        "timezone": "Asia/Tashkent",
+        "generated_at": "2026-12-09T12:30:00+05:00"
+    }
+}

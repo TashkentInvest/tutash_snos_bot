@@ -1,0 +1,22 @@
+{
+    "data": [
+        {
+            "task_id": 1,
+            "staff": "X-001",
+            "district": "Chilonzor tumani",
+            "assigned_at": "2026-12-08T15:00:00+05:00",
+            "deadline": null,
+            "status": "open",
+            "acknowledged_at": null,
+            "done_at": null
+        }
+    ],
+    "meta": {
+        "resource": "tasks",
+        "count": 1,
+        "from": "2026-12-08",
+        "to": "2026-12-09",
+        "timezone": "Asia/Tashkent",
+        "generated_at": "2026-12-09T12:30:00+05:00"
+    }
+}

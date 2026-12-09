@@ -36,6 +36,18 @@ class Staff extends Model
 
     protected $casts = ['is_global' => 'boolean', 'attendance_required' => 'boolean', 'receives_reports' => 'boolean', 'hourly_checkin' => 'boolean', 'bot_manager' => 'boolean', 'registered_at' => 'datetime', 'last_seen_at' => 'datetime'];
 
+    protected static function booted(): void
+    {
+        // o'zgarmas anonim identifikator (analitik API faqat shuni beradi): X-001, X-002 …
+        static::created(function (Staff $s) {
+            if (! $s->anon_code && \Illuminate\Support\Facades\Schema::hasColumn('staff', 'anon_code')) {
+                $last = static::withTrashed()->whereNotNull('anon_code')->pluck('anon_code')
+                    ->map(fn ($c) => (int) substr((string) $c, 2))->max() ?? 0;
+                $s->forceFill(['anon_code' => sprintf('X-%03d', $last + 1)])->saveQuietly();
+            }
+        });
+    }
+
     public function districts(): BelongsToMany
     {
         return $this->belongsToMany(District::class, 'district_staff');

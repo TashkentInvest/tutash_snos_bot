@@ -1,0 +1,22 @@
+{
+    "data": [
+        {
+            "date": "2026-12-09",
+            "time": "12:30",
+            "staff": "X-001",
+            "districts": [
+                "Chilonzor tumani"
+            ],
+            "source": "attendance",
+            "distance_band": "1–5 km"
+        }
+    ],
+    "meta": {
+        "resource": "outside_attempts",
+        "count": 1,
+        "from": "2026-12-08",
+        "to": "2026-12-09",
+        "timezone": "Asia/Tashkent",
+        "generated_at": "2026-12-09T12:30:00+05:00"
+    }
+}

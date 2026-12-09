@@ -1,0 +1,67 @@
+{
+    "data": [
+        {
+            "period_start": "2026-12-07",
+            "period_end": "2026-12-13",
+            "staff": "X-001",
+            "role": "employee",
+            "districts": [
+                "Chilonzor tumani"
+            ],
+            "morning": {
+                "due": 2,
+                "present": 1,
+                "absent_with_reason": 0,
+                "no_answer": 1,
+                "late": 1
+            },
+            "hourly": {
+                "due": 0,
+                "answered": 0,
+                "no_answer": 0
+            },
+            "outside_attempts": 1,
+            "inspections_submitted": 1,
+            "days_with_requests": 2,
+            "period_complete": false,
+            "morning_answer_rate": 50,
+            "hourly_answer_rate": null
+        },
+        {
+            "period_start": "2026-12-07",
+            "period_end": "2026-12-13",
+            "staff": "X-002",
+            "role": "contract",
+            "districts": [
+                "Yunusobod tumani"
+            ],
+            "morning": {
+                "due": 2,
+                "present": 0,
+                "absent_with_reason": 1,
+                "no_answer": 1,
+                "late": 0
+            },
+            "hourly": {
+                "due": 1,
+                "answered": 1,
+                "no_answer": 0
+            },
+            "outside_attempts": 0,
+            "inspections_submitted": 0,
+            "days_with_requests": 2,
+            "period_complete": false,
+            "morning_answer_rate": 50,
+            "hourly_answer_rate": 100
+        }
+    ],
+    "meta": {
+        "resource": "summary",
+        "count": 2,
+        "from": "2026-12-07",
+        "to": "2026-12-09",
+        "timezone": "Asia/Tashkent",
+        "generated_at": "2026-12-09T12:30:00+05:00",
+        "period": "week"
+    }
+}

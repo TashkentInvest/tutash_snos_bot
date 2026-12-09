@@ -1,0 +1,54 @@
+{
+    "version": "1.0",
+    "timezone": "Asia/Tashkent",
+    "max_days_per_request": 366,
+    "morning_window": "08:00–09:00",
+    "hourly_slots": [
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00",
+        "18:00"
+    ],
+    "roles": {
+        "employee": "Tuman xodimi (inspektor)",
+        "contract": "Shartnoma xodimi",
+        "cadastre": "Kadastr xodimi"
+    },
+    "statuses": {
+        "attendance": {
+            "present": "Keldi (joylashuv + video tasdiqlangan)",
+            "absent_with_reason": "Kelmaydi, sabab yozgan (tasdiqlash bosqichi yo‘q)",
+            "no_answer": "Muddatgacha javob bermagan (ishlamagan degani emas)",
+            "pending": "Muddat hali tugamagan — hisobga olinmaydi"
+        },
+        "checkins": {
+            "answered": "Qayd etildi",
+            "no_answer": "Muddatgacha javob bermagan",
+            "pending": "Muddat hali tugamagan"
+        },
+        "tasks": {
+            "open": "Bajarilmagan",
+            "done_awaiting_check": "Xodim bajardi, tekshirish kutilmoqda",
+            "closed": "Moderator yopdi"
+        }
+    },
+    "rules": {
+        "counted": "Faqat muddati (va 3 daqiqalik video zaxirasi) o‘tgan so‘rovlar hisobga olinadi.",
+        "no_answer": "Javobsiz so‘rov «ishlamagan» deb baholanmaydi — alohida ko‘rsatiladi.",
+        "unique": "Har bir so‘rov bir marta: ertalab — xodim + sana, soatlik — xodim + sana + soat.",
+        "in_area": "true — joylashuv biriktirilgan tuman hududidan qabul qilingan; tashqaridan yuborilgani rad etiladi va outside_attempts da sanaladi. null — tekshirilmaydi (barcha tumanlar xodimi yoki cheklov o‘chirilgan) yoki javob yo‘q.",
+        "late": "Javob umumiy muddatdan (09:00) keyin kelgan (administrator so‘rovni qayta ochgan holat).",
+        "kpi": "KPI ball API da hisoblanmaydi — rahbariyat tasdig‘idan keyin belgilanadi.",
+        "privacy": "Ism, telefon, Telegram, foto/video, aniq GPS koordinatalari va sabab matni berilmaydi."
+    },
+    "not_available": {
+        "work_start_end": "Ishga kelib-ketish vaqti tizimda yo‘q; ertalabki javob va soatlik qaydlar vaqti bor.",
+        "task_deadlines": "Topshiriq muddati tizimda belgilanmaydi.",
+        "absence_confirmation": "Sababli kelmaslikni tasdiqlash bosqichi yo‘q."
+    }
+}

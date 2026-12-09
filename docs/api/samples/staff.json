@@ -1,0 +1,34 @@
+{
+    "data": [
+        {
+            "staff": "X-001",
+            "role": "employee",
+            "districts": [
+                "Chilonzor tumani"
+            ],
+            "all_districts": false,
+            "morning_attendance": true,
+            "hourly_checkin": false,
+            "active": true,
+            "role_label": "Tuman xodimi (inspektor)"
+        },
+        {
+            "staff": "X-002",
+            "role": "contract",
+            "districts": [
+                "Yunusobod tumani"
+            ],
+            "all_districts": false,
+            "morning_attendance": true,
+            "hourly_checkin": true,
+            "active": true,
+            "role_label": "Shartnoma xodimi"
+        }
+    ],
+    "meta": {
+        "resource": "staff",
+        "count": 2,
+        "timezone": "Asia/Tashkent",
+        "generated_at": "2026-12-09T12:30:00+05:00"
+    }
+}

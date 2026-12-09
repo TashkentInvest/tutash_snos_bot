@@ -44,6 +44,9 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
+        // analitik API: xizmat akkaunti bo'yicha (token tekshiruvidan keyin)
+        RateLimiter::for('analytics', fn (Request $request) => Limit::perMinute(60)
+            ->by('analytics:'.($request->attributes->get('api_client')?->id ?? $request->ip())));
 
         // Mini App: mobil operatorlarda ko'p xodim bitta umumiy IP (CGNAT) orqali chiqadi, shuning uchun limit
         // Telegram foydalanuvchisi bo'yicha. Imzo controllerda tekshiriladi; soxta id bilan aylanib o'tishga qarshi — umumiy IP limiti.

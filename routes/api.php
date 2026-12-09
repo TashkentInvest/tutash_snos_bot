@@ -1,19 +1,22 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\AnalyticsController;
 use Illuminate\Support\Facades\Route;
 
 /*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "api" middleware group. Make something great!
-|
+| AI analitik uchun faqat o'qiladigan API (docs/api/ANALYTICS_API.md). Kirish — xizmat akkaunti tokeni
+| (Sozlamalar → API kirish), faqat GET; har bir murojaat jurnalga yoziladi. Boshqa yo'llar yo'q.
 */
 
-Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
-});
+Route::prefix('v1/analytics')->middleware([\App\Http\Middleware\AnalyticsApiAuth::class, 'throttle:analytics'])
+    ->controller(AnalyticsController::class)->group(function () {
+        Route::any('/', 'meta');
+        Route::any('meta', 'meta');
+        Route::any('districts', 'districts');
+        Route::any('staff', 'staff');
+        Route::any('attendance', 'attendance');
+        Route::any('checkins', 'checkins');
+        Route::any('outside-attempts', 'outside');
+        Route::any('tasks', 'tasks');
+        Route::any('summary', 'summary');
+    });

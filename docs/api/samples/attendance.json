@@ -1,0 +1,96 @@
+{
+    "data": [
+        {
+            "date": "2026-12-08",
+            "staff": "X-001",
+            "role": "employee",
+            "districts": [
+                "Chilonzor tumani"
+            ],
+            "status": "present",
+            "counted": true,
+            "requested_at": "2026-12-08T08:00:00+05:00",
+            "deadline": "2026-12-08T09:30:00+05:00",
+            "responded_at": "2026-12-08T09:12:00+05:00",
+            "response_minutes": 72,
+            "late": true,
+            "in_area": true,
+            "outside_attempts": 0,
+            "far_from_objects": true,
+            "low_gps_accuracy": false,
+            "reason_given": false,
+            "reason_confirmed": null
+        },
+        {
+            "date": "2026-12-08",
+            "staff": "X-002",
+            "role": "contract",
+            "districts": [
+                "Yunusobod tumani"
+            ],
+            "status": "absent_with_reason",
+            "counted": true,
+            "requested_at": "2026-12-08T08:00:00+05:00",
+            "deadline": "2026-12-08T09:00:00+05:00",
+            "responded_at": "2026-12-08T08:20:00+05:00",
+            "response_minutes": 20,
+            "late": false,
+            "in_area": null,
+            "outside_attempts": 0,
+            "far_from_objects": false,
+            "low_gps_accuracy": false,
+            "reason_given": true,
+            "reason_confirmed": null
+        },
+        {
+            "date": "2026-12-09",
+            "staff": "X-001",
+            "role": "employee",
+            "districts": [
+                "Chilonzor tumani"
+            ],
+            "status": "no_answer",
+            "counted": true,
+            "requested_at": "2026-12-09T08:00:00+05:00",
+            "deadline": "2026-12-09T09:00:00+05:00",
+            "responded_at": null,
+            "response_minutes": null,
+            "late": false,
+            "in_area": null,
+            "outside_attempts": 1,
+            "far_from_objects": false,
+            "low_gps_accuracy": false,
+            "reason_given": false,
+            "reason_confirmed": null
+        },
+        {
+            "date": "2026-12-09",
+            "staff": "X-002",
+            "role": "contract",
+            "districts": [
+                "Yunusobod tumani"
+            ],
+            "status": "no_answer",
+            "counted": true,
+            "requested_at": "2026-12-09T08:00:00+05:00",
+            "deadline": "2026-12-09T09:00:00+05:00",
+            "responded_at": null,
+            "response_minutes": null,
+            "late": false,
+            "in_area": null,
+            "outside_attempts": 0,
+            "far_from_objects": false,
+            "low_gps_accuracy": false,
+            "reason_given": false,
+            "reason_confirmed": null
+        }
+    ],
+    "meta": {
+        "resource": "attendance",
+        "count": 4,
+        "from": "2026-12-08",
+        "to": "2026-12-09",
+        "timezone": "Asia/Tashkent",
+        "generated_at": "2026-12-09T12:30:00+05:00"
+    }
+}
