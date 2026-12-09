@@ -140,7 +140,7 @@ class AnalyticsApiTest extends TestCase
 
         $csv = $this->withHeaders(['Authorization' => 'Bearer '.$this->token])->get('/api/v1/analytics/summary?from=2026-12-07&to=2026-12-09&period=day&format=csv');
         $csv->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-        $body = $csv->streamedContent();
+        $body = $csv->getContent();
         $this->assertStringContainsString('morning.present', $body);
         $this->assertStringContainsString('X-001', $body);
         $this->assertSame('1.0', $this->api('meta')->json('version'));
@@ -158,5 +158,36 @@ class AnalyticsApiTest extends TestCase
         $new = Staff::create(['telegram_id' => 3004, 'full_name' => 'Yangi', 'phone' => '901112266', 'status' => Staff::ACTIVE, 'role' => Staff::ROLE_EMPLOYEE]);
         $this->assertSame('X-004', $new->fresh()->anon_code);
         $this->assertSame('X-001', $this->emp->fresh()->anon_code); // o'zgarmaydi
+    }
+
+    /** Kunlik 07:00 eksport: kechagi ish kuni, anonim JSON + CSV, Google Drive sozlangan bo'lsa — sana papkasiga. */
+    public function test_daily_export_and_drive_upload(): void
+    {
+        \Illuminate\Support\Facades\File::deleteDirectory(storage_path('app/analytics-exports'));
+        $this->artisan('analytics:export', ['--no-drive' => true])->assertSuccessful(); // 2026-12-09 → 2026-12-08 (dushanba... ish kuni)
+        $dir = storage_path('app/analytics-exports/2026-12-08');
+        $this->assertFileExists("$dir/attendance.csv");
+        $att = json_decode(file_get_contents("$dir/attendance.json"), true);
+        $this->assertSame(['2026-12-08', true], [$att['meta']['from'], $att['meta']['anonymized']]);
+        foreach (glob("$dir/*") as $f) {
+            $c = file_get_contents($f);
+            foreach (['Karimov', '901112233', 'Kasalman', 'thd_'] as $secret) {
+                $this->assertStringNotContainsString($secret, $c, basename($f));
+            }
+        }
+        $this->artisan('analytics:export', ['--from' => '2026-12-09', '--to' => '2026-12-09'])->assertFailed(); // bugun yakunlanmagan
+
+        config(['services.google_drive' => ['client_id' => 'cid', 'client_secret' => 'sec', 'refresh_token' => 'rt', 'folder_id' => 'ROOT']]);
+        \Illuminate\Support\Facades\Http::fake([
+            'oauth2.googleapis.com/*' => \Illuminate\Support\Facades\Http::response(['access_token' => 'at']),
+            'www.googleapis.com/drive/v3/files?*' => \Illuminate\Support\Facades\Http::response(['id' => 'DAYFOLDER']),
+            'www.googleapis.com/drive/v3/files*' => \Illuminate\Support\Facades\Http::response(['files' => []]),
+            'www.googleapis.com/upload/*' => \Illuminate\Support\Facades\Http::response(['id' => 'F1']),
+        ]);
+        $this->artisan('analytics:export', ['--from' => '2026-12-07', '--to' => '2026-12-08'])->assertSuccessful();
+        $this->assertFileExists(storage_path('app/analytics-exports/2026-12-07_2026-12-08/summary-week.csv'));
+        \Illuminate\Support\Facades\Http::assertSent(fn ($r) => str_contains($r->url(), 'upload/drive/v3/files') && str_contains($r->body(), '"parents":["DAYFOLDER"]')
+            && $r->hasHeader('Authorization', 'Bearer at'));
+        \Illuminate\Support\Facades\File::deleteDirectory(storage_path('app/analytics-exports'));
     }
 }

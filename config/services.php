@@ -51,4 +51,12 @@ return [
         'username' => env('DIZAYN_BOT_USERNAME', 'DizaynKodBot'), // xodim taklif havolasi uchun
     ],
 
+    // kunlik analitik eksportni maxfiy Google Drive papkasiga yuklash (App\Support\GoogleDrive); bo'sh — yuborilmaydi
+    'google_drive' => [
+        'client_id' => env('GOOGLE_DRIVE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+        'refresh_token' => env('GOOGLE_DRIVE_REFRESH_TOKEN'),
+        'folder_id' => env('GOOGLE_DRIVE_FOLDER_ID'),
+    ],
+
 ];

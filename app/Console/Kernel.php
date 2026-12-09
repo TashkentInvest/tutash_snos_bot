@@ -39,6 +39,8 @@ class Kernel extends ConsoleKernel
         // Gastronomik ko'chalar svodi — vaqti va kunlari admin panelda (Sozlamalar → Hisobotlar); buyruq o'zi tekshiradi.
         $schedule->command('leases:report')->everyMinute()->withoutOverlapping(10)->runInBackground();
         $schedule->command('followups:remind')->days(config('tutash.attendance.days'))->dailyAt(config('tutash.followup_remind_at'))->withoutOverlapping(30);
+        // AI analitik: har kuni 07:00 (Toshkent) — kechagi yakunlangan ish kuni, anonim JSON + CSV (Google Drive sozlangan bo'lsa — o'sha yerga ham)
+        $schedule->command('analytics:export')->dailyAt('07:00')->timezone(config('app.timezone'))->withoutOverlapping(60)->runInBackground();
     }
 
     /**

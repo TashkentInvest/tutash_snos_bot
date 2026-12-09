@@ -8,7 +8,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * GET /api/v1/analytics/* — AI analitik uchun faqat o'qiladigan ma'lumotlar (hujjat: docs/api/ANALYTICS_API.md).
@@ -49,37 +48,10 @@ class AnalyticsController extends Controller
         ], fn ($v) => $v !== null) + $extra], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
-    /** CSV: ichma-ich maydonlar «morning.present» kabi ustunga yoyiladi, ro'yxatlar «; » bilan. UTF-8 BOM — Excel uchun. */
-    private function csv(string $name, array $rows): StreamedResponse
+    private function csv(string $name, array $rows): Response
     {
-        $flat = array_map(fn ($row) => self::flatten($row), $rows);
-        $cols = array_values(array_unique(array_merge(...array_map('array_keys', $flat ?: [[]]))));
-
-        return response()->streamDownload(function () use ($flat, $cols) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, $cols);
-            foreach ($flat as $row) {
-                fputcsv($out, array_map(fn ($c) => $row[$c] ?? '', $cols));
-            }
-            fclose($out);
-        }, $name.'-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    private static function flatten(array $row, string $prefix = ''): array
-    {
-        $out = [];
-        foreach ($row as $k => $v) {
-            if (is_array($v) && array_is_list($v)) {
-                $out[$prefix.$k] = implode('; ', array_map('strval', $v));
-            } elseif (is_array($v)) {
-                $out += self::flatten($v, $prefix.$k.'.');
-            } else {
-                $out[$prefix.$k] = is_bool($v) ? ($v ? 'true' : 'false') : $v;
-            }
-        }
-
-        return $out;
+        return response(\App\Support\AnalyticsCsv::make($rows), 200, ['Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$name.'-'.now()->format('Ymd-His').'.csv"']);
     }
 
     public function staff(Request $r): Response
